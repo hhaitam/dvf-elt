@@ -14,9 +14,11 @@ DELETE_SQL = "DELETE FROM bronze_dvf WHERE source_file = %s"
 
 INSERT_SQL = """
     INSERT INTO bronze_dvf
-        (date_mutation, valeur_fonciere, code_commune, nom_commune,
-         type_local, surface_reelle_bati, source_file)
-    VALUES (%s, %s, %s, %s, %s, %s, %s)
+        (id_mutation, numero_disposition, id_parcelle, lot1_numero,
+         date_mutation, valeur_fonciere, code_commune, nom_commune, type_local, surface_reelle_bati,
+         nombre_pieces_principales, nature_culture, nature_culture_speciale,
+         surface_terrain, source_file)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
 """
 
 RUN_LOG_SQL = """
@@ -40,9 +42,11 @@ def load_file_to_bronze(csv_path: Path, quarantine_path: Path, batch_size: int =
                 # Step B: insert fresh
                 for txn in parse_dvf_file(csv_path, quarantine_path):
                     batch.append((
+                        txn.id_mutation, txn.numero_disposition, txn.id_parcelle, txn.lot1_numero,
                         txn.date_mutation, txn.valeur_fonciere, txn.code_commune,
                         txn.nom_commune, txn.type_local, txn.surface_reelle_bati,
-                        source_file,
+                        txn.nombre_pieces_principales, txn.nature_culture,
+                        txn.nature_culture_speciale, txn.surface_terrain, source_file,
                     ))
                     if len(batch) >= batch_size:
                         cur.executemany(INSERT_SQL, batch)

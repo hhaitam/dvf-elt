@@ -13,10 +13,10 @@ orchestration with failure tracking.
 
 1. **Ingest** — downloads the yearly DVF file from data.gouv.fr as a stream and
    records its URL, size and SHA-256 in a manifest.
-2. **Bronze** — parses the CSV and loads the six columns the pipeline uses into
+2. **Bronze** — parses the CSV and loads the columns the pipeline uses into
    Postgres. Rows that cannot be parsed go to a quarantine file.
-3. **Silver** — deduplicates, filters out rows without a price, and computes price
-   per square meter.
+3. **Silver** — builds one row per sale, filters out sales without a price, and
+   computes price per square meter (see [below](#one-row-per-sale)).
 4. **Gold** — aggregates silver into per-commune, per-year statistics: transaction
    count, average/median/min/max price per m².
 5. **Enrichment** — fetches population, département and région for each commune from
@@ -50,6 +50,21 @@ Solid arrows are automated; dotted arrows to Parquet, S3 and Snowflake are manua
 
 Design decision: [why Postgres before Snowflake](docs/adr/0001-postgres-before-snowflake.md).
 
+## One row per sale
+
+DVF spreads a sale over several rows, and each row repeats the full price. Two cases
+pull in opposite directions:
+
+- A sale of three flats has one row per flat, so their surfaces must be **added up**.
+- A house on a plot with two land types (say, building land and a garden) appears
+  **twice**, so its surface must be counted once.
+
+Silver first removes the repeats caused by land types, then sums the surfaces per sale
+and divides the price by the total. Flats of the same size stay separate units when their
+co-ownership lot numbers differ, or when their rows repeat within one land type. Sales
+covering several communes get no price per m², because the price cannot be attributed to
+one of them.
+
 ## Tech stack
 
 - Python (ingestion, orchestration, data access)
@@ -81,6 +96,13 @@ python -m dvf_elt.ingest.run_ingest
 python -m dvf_elt.run_pipeline_cli
 ```
 
+If you created the database before silver moved to one row per sale, drop the two
+rebuildable tables, create them again with the loop above, then rerun the pipeline:
+
+```bash
+docker exec dvf_postgres psql -U dvf_user -d dvf -c "DROP TABLE bronze_dvf, silver_dvf"
+```
+
 The database connection can be changed with the `DVF_CONN_STR` environment variable.
 
 ## Running the tests
@@ -97,6 +119,8 @@ Integration tests load a 5,000-row sample (`tests/fixtures/`) into a separate
 
 - Loading the same file twice does not duplicate rows (`tests/test_load_bronze.py`).
 - Gold transaction counts reconcile exactly with silver (`tests/test_gold.py`).
+- Price per m² is right for sales with several units, repeated land types, same-size
+  flats, outbuildings and several communes (`tests/test_price_per_m2.py`).
 - Silver passes the data quality checks: no zero prices, no nulls in required
   columns, a minimum row count (`tests/test_checks.py`).
 - A successful run records every stage; a missing source file fails at bronze; a
@@ -107,9 +131,8 @@ CI runs all of these on every pull request, against a disposable Postgres 16.
 
 ## Known limitations
 
-- **Price per m² can be wrong for sales covering several properties.** DVF repeats the
-  full sale price on each property's row, and the pipeline divides it by that row's
-  surface only. Grouping by `id_mutation` is the next fix.
+- Price per m² uses the built surface only: land and outbuildings are included in the
+  price but not in the surface.
 - The quality checks run in the tests, not yet as a pipeline stage.
 - The SHA-256 is recorded but not compared with a reference, so it does not detect a
   corrupted download.
