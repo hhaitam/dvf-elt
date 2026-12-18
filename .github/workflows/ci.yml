@@ -9,6 +9,22 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dvf_user
+          POSTGRES_PASSWORD: dvf_pass
+          POSTGRES_DB: dvf
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dvf_user -d dvf"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -21,11 +37,13 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .
-          pip install pytest ruff
+          pip install -e ".[dev]"
 
       - name: Check code style (ruff)
         run: ruff check .
 
-      - name: Run tests (pytest)
-        run: pytest -v
+      - name: Run unit tests
+        run: pytest -v -m "not integration"
+
+      - name: Run integration tests (real Postgres)
+        run: pytest -v -m integration

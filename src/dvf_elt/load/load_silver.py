@@ -4,9 +4,10 @@ from pathlib import Path
 import psycopg
 from psycopg import ClientCursor
 
+from dvf_elt.config import CONN_STR
+
 log = logging.getLogger(__name__)
 
-CONN_STR = "host=localhost port=5432 dbname=dvf user=dvf_user password=dvf_pass"
 SQL_PATH = Path("sql/transform_bronze_to_silver.sql")
 
 def load_silver(source_file: str) -> int:

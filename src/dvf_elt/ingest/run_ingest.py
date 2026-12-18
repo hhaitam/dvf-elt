@@ -1,7 +1,6 @@
 import logging
-from pathlib import Path
 
-from dvf_elt.config import DVF_URL, DVF_YEAR, DATA_RAW
+from dvf_elt.config import DATA_RAW, DVF_URL, DVF_YEAR
 from dvf_elt.ingest.download import download_file
 from dvf_elt.ingest.manifest import load_manifest, record
 from dvf_elt.logging_conf import setup_logging

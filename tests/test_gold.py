@@ -1,12 +1,13 @@
 from datetime import date
-import pytest
-import psycopg
 
-from dvf_elt.load.load_gold import load_gold, CONN_STR
+import psycopg
+import pytest
+
+from dvf_elt.load.load_gold import CONN_STR, load_gold
 
 pytestmark = pytest.mark.integration
 
-def test_gold_transaction_counts_match_silver():
+def test_gold_transaction_counts_match_silver(warehouse):
     as_of = date(2025, 1, 1)
     load_gold(as_of)
 
@@ -26,4 +27,5 @@ def test_gold_transaction_counts_match_silver():
         """, (as_of.year,))
         silver_total = cur.fetchone()[0]
 
+    assert gold_total > 0
     assert gold_total == silver_total

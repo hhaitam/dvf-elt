@@ -1,7 +1,8 @@
 import pytest
 import requests
 
-from dvf_elt.ingest.geo_api import fetch_all_communes, fetch_commune, GeoApiError
+from dvf_elt.ingest.geo_api import GeoApiError, fetch_all_communes, fetch_commune
+
 
 class FakeResponseOK:
     status_code = 200

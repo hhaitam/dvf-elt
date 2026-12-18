@@ -4,11 +4,11 @@ from pathlib import Path
 
 import psycopg
 
+from dvf_elt.config import CONN_STR
 from dvf_elt.ingest.parse_dvf import parse_dvf_file
 
 log = logging.getLogger(__name__)
 
-CONN_STR = "host=localhost port=5432 dbname=dvf user=dvf_user password=dvf_pass"
 
 DELETE_SQL = "DELETE FROM bronze_dvf WHERE source_file = %s"
 

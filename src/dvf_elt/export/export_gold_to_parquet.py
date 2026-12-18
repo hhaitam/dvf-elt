@@ -4,9 +4,10 @@ from pathlib import Path
 import pandas as pd
 import psycopg
 
+from dvf_elt.config import CONN_STR
+
 log = logging.getLogger(__name__)
 
-CONN_STR = "host=localhost port=5432 dbname=dvf user=dvf_user password=dvf_pass"
 
 def export_gold_to_parquet(year: int, out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -1,9 +1,9 @@
 import hashlib
-from pathlib import Path
-import pytest
+
 import requests
 
 from dvf_elt.ingest.download import download_file
+
 
 class FakeResponse:
     def __init__(self, content: bytes):

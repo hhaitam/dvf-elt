@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 
 import psycopg
 
-from dvf_elt.ingest.geo_api import fetch_all_communes, fetch_commune, GeoApiError
+from dvf_elt.config import CONN_STR
+from dvf_elt.ingest.geo_api import GeoApiError, fetch_all_communes, fetch_commune
 
 log = logging.getLogger(__name__)
 
-CONN_STR = "host=localhost port=5432 dbname=dvf user=dvf_user password=dvf_pass"
 
 UPSERT_SQL = """
     INSERT INTO commune_reference
