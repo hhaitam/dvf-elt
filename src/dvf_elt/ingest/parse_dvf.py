@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterator
 
-from dvf_elt.ingest.dvf_schema import DvfTransaction, DvfRowError
+from dvf_elt.ingest.dvf_schema import DvfRowError, DvfTransaction
 
 log = logging.getLogger(__name__)
 

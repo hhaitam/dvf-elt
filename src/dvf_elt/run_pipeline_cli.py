@@ -3,7 +3,8 @@ from datetime import date
 from pathlib import Path
 
 from dvf_elt.logging_conf import setup_logging
-from dvf_elt.pipeline import run_pipeline, PipelineError
+from dvf_elt.pipeline import PipelineError, run_pipeline
+
 
 def main():
     setup_logging()

@@ -3,9 +3,10 @@ from dataclasses import dataclass
 
 import psycopg
 
+from dvf_elt.config import CONN_STR
+
 log = logging.getLogger(__name__)
 
-CONN_STR = "host=localhost port=5432 dbname=dvf user=dvf_user password=dvf_pass"
 
 @dataclass
 class CheckResult:

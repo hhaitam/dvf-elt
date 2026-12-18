@@ -1,4 +1,4 @@
-from setuptools import setup, find_packages
+from setuptools import find_packages, setup
 
 setup(
     name="dvf-elt",
@@ -12,6 +12,7 @@ setup(
     extras_require={
         "dev": [
             "pytest",
+            "ruff==0.17.8",
         ],
     },
 )

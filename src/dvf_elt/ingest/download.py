@@ -1,5 +1,7 @@
-import hashlib, logging
+import hashlib
+import logging
 from pathlib import Path
+
 import requests
 
 log = logging.getLogger(__name__)

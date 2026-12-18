@@ -4,15 +4,14 @@ from pathlib import Path
 
 import psycopg
 
+from dvf_elt.config import CONN_STR
 from dvf_elt.load.load_bronze import load_file_to_bronze
-from dvf_elt.load.load_silver import load_silver
-from dvf_elt.load.load_gold import load_gold
-
 from dvf_elt.load.load_commune_reference import enrich_communes
+from dvf_elt.load.load_gold import load_gold
+from dvf_elt.load.load_silver import load_silver
 
 log = logging.getLogger(__name__)
 
-CONN_STR = "host=localhost port=5432 dbname=dvf user=dvf_user password=dvf_pass"
 
 class PipelineError(Exception):
     """Raised when a pipeline stage fails; wraps the original error."""
@@ -28,12 +27,16 @@ def _start_execution(conn, source_file: str) -> int:
     return exec_id
 
 def _update_stage(conn, exec_id: int, stage: str, status: str, error_message: str | None = None):
-    with conn.cursor() as cur:
-        cur.execute(
-            f"UPDATE pipeline_executions SET {stage}_status = %s, error_message = %s WHERE id = %s",
-            (status, error_message, exec_id),
-        )
-    conn.commit()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE pipeline_executions SET {stage}_status = %s, error_message = %s WHERE id = %s",
+                (status, error_message, exec_id),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
 def _finish_execution(conn, exec_id: int):
     with conn.cursor() as cur:
@@ -42,6 +45,16 @@ def _finish_execution(conn, exec_id: int):
             (datetime.now(timezone.utc), exec_id),
         )
     conn.commit()
+
+def _record_failure(conn, exec_id: int, stage: str, error_message: str):
+    conn.rollback()
+    try:
+        _update_stage(conn, exec_id, stage, "failed", error_message)
+        _finish_execution(conn, exec_id)
+    except Exception as log_err:
+        log.warning("failed to record %s failure: %s", stage, log_err)
+    finally:
+        conn.close()
 
 def run_pipeline(csv_path: Path, quarantine_path: Path, as_of_date: date) -> int:
     source_file = csv_path.name
@@ -54,9 +67,7 @@ def run_pipeline(csv_path: Path, quarantine_path: Path, as_of_date: date) -> int
         _update_stage(conn, exec_id, "bronze", "success")
         log.info("bronze: %d rows", rows)
     except Exception as e:
-        _update_stage(conn, exec_id, "bronze", "failed", str(e))
-        _finish_execution(conn, exec_id)
-        conn.close()
+        _record_failure(conn, exec_id, "bronze", str(e))
         raise PipelineError(f"bronze stage failed: {e}") from e
 
     try:
@@ -64,9 +75,7 @@ def run_pipeline(csv_path: Path, quarantine_path: Path, as_of_date: date) -> int
         _update_stage(conn, exec_id, "silver", "success")
         log.info("silver: %d rows", silver_rows)
     except Exception as e:
-        _update_stage(conn, exec_id, "silver", "failed", str(e))
-        _finish_execution(conn, exec_id)
-        conn.close()
+        _record_failure(conn, exec_id, "silver", str(e))
         raise PipelineError(f"silver stage failed: {e}") from e
 
     try:
@@ -74,9 +83,7 @@ def run_pipeline(csv_path: Path, quarantine_path: Path, as_of_date: date) -> int
         _update_stage(conn, exec_id, "gold", "success")
         log.info("gold: %d rows", gold_rows)
     except Exception as e:
-        _update_stage(conn, exec_id, "gold", "failed", str(e))
-        _finish_execution(conn, exec_id)
-        conn.close()
+        _record_failure(conn, exec_id, "gold", str(e))
         raise PipelineError(f"gold stage failed: {e}") from e
 
     try:
@@ -84,9 +91,7 @@ def run_pipeline(csv_path: Path, quarantine_path: Path, as_of_date: date) -> int
         _update_stage(conn, exec_id, "enrichment", "success")
         log.info("enrichment: %d ok, %d failed", ok, failed)
     except Exception as e:
-        _update_stage(conn, exec_id, "enrichment", "failed", str(e))
-        _finish_execution(conn, exec_id)
-        conn.close()
+        _record_failure(conn, exec_id, "enrichment", str(e))
         raise PipelineError(f"enrichment stage failed: {e}") from e
     
     _finish_execution(conn, exec_id)
