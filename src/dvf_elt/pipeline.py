@@ -9,6 +9,7 @@ from dvf_elt.load.load_bronze import load_file_to_bronze
 from dvf_elt.load.load_commune_reference import enrich_communes
 from dvf_elt.load.load_gold import load_gold
 from dvf_elt.load.load_silver import load_silver
+from dvf_elt.quality.checks import enforce_quality
 
 log = logging.getLogger(__name__)
 
@@ -77,6 +78,15 @@ def run_pipeline(csv_path: Path, quarantine_path: Path, as_of_date: date) -> int
     except Exception as e:
         _record_failure(conn, exec_id, "silver", str(e))
         raise PipelineError(f"silver stage failed: {e}") from e
+
+    # Checked before gold, so bad data never replaces the published statistics.
+    try:
+        checks = enforce_quality(source_file)
+        _update_stage(conn, exec_id, "quality", "success")
+        log.info("quality: %d checks passed", checks)
+    except Exception as e:
+        _record_failure(conn, exec_id, "quality", str(e))
+        raise PipelineError(f"quality stage failed: {e}") from e
 
     try:
         gold_rows = load_gold(as_of_date)

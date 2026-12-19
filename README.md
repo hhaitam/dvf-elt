@@ -17,9 +17,11 @@ orchestration with failure tracking.
    Postgres. Rows that cannot be parsed go to a quarantine file.
 3. **Silver** — builds one row per sale, filters out sales without a price, and
    computes price per square meter (see [below](#one-row-per-sale)).
-4. **Gold** — aggregates silver into per-commune, per-year statistics: transaction
+4. **Quality checks** — stop the run before gold if silver has zero prices, missing
+   required values, too few rows, or an implausible median price per m².
+5. **Gold** — aggregates silver into per-commune, per-year statistics: transaction
    count, average/median/min/max price per m².
-5. **Enrichment** — fetches population, département and région for each commune from
+6. **Enrichment** — fetches population, département and région for each commune from
    the French government geo API into `commune_reference`, ready to join with gold.
 
 The gold table was also exported to Parquet, stored in S3 and loaded into Snowflake.
@@ -36,7 +38,7 @@ flowchart LR
     DVF[data.gouv.fr<br/>DVF CSV] -->|download + SHA-256| RAW[Local file<br/>+ manifest]
 
     subgraph PIPE[Orchestrated pipeline, Postgres]
-        BRONZE[(bronze)] --> SILVER[(silver)] --> GOLD[(gold)] --> REF[(commune_reference)]
+        BRONZE[(bronze)] --> SILVER[(silver)] --> CHECKS{quality<br/>checks} -->|pass| GOLD[(gold)] --> REF[(commune_reference)]
     end
 
     RAW --> BRONZE
@@ -103,6 +105,12 @@ rebuildable tables, create them again with the loop above, then rerun the pipeli
 docker exec dvf_postgres psql -U dvf_user -d dvf -c "DROP TABLE bronze_dvf, silver_dvf"
 ```
 
+If your database is older than the quality stage, add its status column (safe to repeat):
+
+```bash
+docker exec -i dvf_postgres psql -U dvf_user -d dvf < sql/pipeline_executions.sql
+```
+
 The database connection can be changed with the `DVF_CONN_STR` environment variable.
 
 ## Running the tests
@@ -121,10 +129,11 @@ Integration tests load a 5,000-row sample (`tests/fixtures/`) into a separate
 - Gold transaction counts reconcile exactly with silver (`tests/test_gold.py`).
 - Price per m² is right for sales with several units, repeated land types, same-size
   flats, outbuildings and several communes (`tests/test_price_per_m2.py`).
-- Silver passes the data quality checks: no zero prices, no nulls in required
-  columns, a minimum row count (`tests/test_checks.py`).
+- Silver passes the data quality checks, and each check fails on data damaged on
+  purpose (`tests/test_checks.py`).
 - A successful run records every stage; a missing source file fails at bronze; a
-  crash at silver is recorded and gold is never attempted (`tests/test_pipeline.py`).
+  crash at silver is recorded and gold is never attempted; implausible prices stop
+  the run and leave gold unchanged (`tests/test_pipeline.py`).
 - The geo API client retries on timeouts and gives up cleanly (`tests/test_geo_api.py`).
 
 CI runs all of these on every pull request, against a disposable Postgres 16.
@@ -133,7 +142,8 @@ CI runs all of these on every pull request, against a disposable Postgres 16.
 
 - Price per m² uses the built surface only: land and outbuildings are included in the
   price but not in the surface.
-- The quality checks run in the tests, not yet as a pipeline stage.
+- The quality checks look at the whole file: they catch a broken load, not a few
+  extreme prices, which remain in the source data.
 - The SHA-256 is recorded but not compared with a reference, so it does not detect a
   corrupted download.
 - One year per run, loaded in full: no multi-year or incremental loading yet.
@@ -152,7 +162,7 @@ dvf-elt/
 │   ├── quality/              # data quality checks
 │   ├── export/               # gold to Parquet
 │   ├── config.py             # source URL, database connection
-│   ├── pipeline.py           # runs bronze -> silver -> gold -> enrichment
+│   ├── pipeline.py           # runs bronze -> silver -> checks -> gold -> enrichment
 │   └── run_pipeline_cli.py   # command-line entry point
 ├── sql/                      # table definitions, transformations, Snowflake setup
 ├── tests/                    # unit tests (mocked) + integration tests (real DB)
