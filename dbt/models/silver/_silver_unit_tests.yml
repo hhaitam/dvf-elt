@@ -1,0 +1,95 @@
+version: 2
+
+# One sale can span several DVF rows, each repeating the full price.
+unit_tests:
+  - name: surfaces_of_several_units_are_summed
+    model: silver_dvf
+    given:
+      - input: ref('stg_dvf')
+        rows:
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 226000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 45, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 226000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 43, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 226000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 25, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+    expect:
+      rows:
+        - {id_mutation: "t-1", nb_locaux: 3, surface_reelle_bati: 113, prix_m2: "2000.00", type_local: "Appartement"}
+
+  - name: unit_repeated_per_land_type_counts_once
+    model: silver_dvf
+    given:
+      - input: ref('stg_dvf')
+        rows:
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Maison", surface_reelle_bati: 190, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Maison", surface_reelle_bati: 190, nombre_pieces_principales: 6, nature_culture: "terrains d'agrément", surface_terrain: 2452}
+    expect:
+      rows:
+        - {id_mutation: "t-1", nb_locaux: 1, surface_reelle_bati: 190, prix_m2: "1000.00", type_local: "Maison"}
+
+  - name: identical_flats_are_separate_units
+    model: silver_dvf
+    given:
+      - input: ref('stg_dvf')
+        rows:
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 66000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 33, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 66000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 33, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 66000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 33, nombre_pieces_principales: 6, nature_culture: "jardins", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 66000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 33, nombre_pieces_principales: 6, nature_culture: "jardins", surface_terrain: 500}
+    expect:
+      rows:
+        - {id_mutation: "t-1", nb_locaux: 2, surface_reelle_bati: 66, prix_m2: "1000.00", type_local: "Appartement"}
+
+  - name: same_size_flats_in_different_lots_are_separate_units
+    model: silver_dvf
+    given:
+      - input: ref('stg_dvf')
+        rows:
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 178000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 89, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500, lot1_numero: "36"}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 178000, code_commune: "99001", nom_commune: "Testville", type_local: "Appartement", surface_reelle_bati: 89, nombre_pieces_principales: 6, nature_culture: "jardins", surface_terrain: 500, lot1_numero: "42"}
+    expect:
+      rows:
+        - {id_mutation: "t-1", nb_locaux: 2, surface_reelle_bati: 178, prix_m2: "1000.00", type_local: "Appartement"}
+
+  - name: outbuilding_without_surface_does_not_change_price
+    model: silver_dvf
+    given:
+      - input: ref('stg_dvf')
+        rows:
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Maison", surface_reelle_bati: 190, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Dépendance", surface_reelle_bati: null, nombre_pieces_principales: 0, nature_culture: "sols", surface_terrain: 500}
+    expect:
+      rows:
+        - {id_mutation: "t-1", nb_locaux: 1, surface_reelle_bati: 190, prix_m2: "1000.00", type_local: "Maison"}
+
+  - name: sale_across_communes_has_no_price
+    model: silver_dvf
+    given:
+      - input: ref('stg_dvf')
+        rows:
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Maison", surface_reelle_bati: 190, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P2", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99002", nom_commune: "Autreville", type_local: "Maison", surface_reelle_bati: 190, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+    expect:
+      rows:
+        - {id_mutation: "t-1", nb_locaux: 2, surface_reelle_bati: 380, prix_m2: null, type_local: "Maison"}
+
+  - name: house_and_shop_sold_together_are_mixed
+    model: silver_dvf
+    given:
+      - input: ref('stg_dvf')
+        rows:
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Maison", surface_reelle_bati: 190, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Local industriel. commercial ou assimilé", surface_reelle_bati: 10, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+    expect:
+      rows:
+        - {id_mutation: "t-1", nb_locaux: 2, surface_reelle_bati: 200, prix_m2: "950.00", type_local: "Mixte"}
+
+  - name: two_sales_with_same_price_and_surface_are_both_kept
+    model: silver_dvf
+    given:
+      - input: ref('stg_dvf')
+        rows:
+          - {source_file: "f", id_mutation: "t-1", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Maison", surface_reelle_bati: 190, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+          - {source_file: "f", id_mutation: "t-2", numero_disposition: "000001", id_parcelle: "P1", date_mutation: "2025-03-01", valeur_fonciere: 190000, code_commune: "99001", nom_commune: "Testville", type_local: "Maison", surface_reelle_bati: 190, nombre_pieces_principales: 6, nature_culture: "sols", surface_terrain: 500}
+    expect:
+      rows:
+        - {id_mutation: "t-1", nb_locaux: 1, surface_reelle_bati: 190, prix_m2: "1000.00", type_local: "Maison"}
+        - {id_mutation: "t-2", nb_locaux: 1, surface_reelle_bati: 190, prix_m2: "1000.00", type_local: "Maison"}

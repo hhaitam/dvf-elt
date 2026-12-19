@@ -67,10 +67,27 @@ co-ownership lot numbers differ, or when their rows repeat within one land type.
 covering several communes get no price per m², because the price cannot be attributed to
 one of them.
 
+## dbt version
+
+The silver and gold transformations also exist as a [dbt](https://docs.getdbt.com) project
+in `dbt/`: three models, 8 unit tests for the price rules and 19 data tests. It reads the
+bronze table and builds its own tables in a separate `dbt` schema, so it never touches
+the pipeline's tables.
+
+```bash
+pip install -e ".[dev,dbt]"
+cd dbt
+dbt build --profiles-dir .
+```
+
+`dbt build` runs the tests between the models: if silver fails one, gold is not rebuilt.
+CI checks that dbt and the SQL pipeline give identical silver and gold tables.
+
 ## Tech stack
 
 - Python (ingestion, orchestration, data access)
 - PostgreSQL 16, running in Docker
+- dbt (models, unit tests, data tests)
 - pytest (unit tests with mocked HTTP, integration tests against a real database)
 - GitHub Actions (CI: lint, unit tests and integration tests on every pull request)
 - AWS S3 (storage), IAM (least-privilege access)
@@ -134,6 +151,8 @@ Integration tests load a 5,000-row sample (`tests/fixtures/`) into a separate
 - A successful run records every stage; a missing source file fails at bronze; a
   crash at silver is recorded and gold is never attempted; implausible prices stop
   the run and leave gold unchanged (`tests/test_pipeline.py`).
+- The dbt models give the same silver and gold as the SQL pipeline, and a failed data
+  test stops dbt before gold (`tests/test_dbt.py`, skipped if dbt is not installed).
 - The geo API client retries on timeouts and gives up cleanly (`tests/test_geo_api.py`).
 
 CI runs all of these on every pull request, against a disposable Postgres 16.
@@ -150,7 +169,7 @@ CI runs all of these on every pull request, against a disposable Postgres 16.
 - No scheduler: the pipeline is started by hand.
 - The Parquet export, S3 upload and Snowflake load are manual. The export also needs
   `pandas` and `pyarrow`, which are not in the project dependencies yet.
-- No dbt yet: transformations are plain SQL.
+- The pipeline command still runs the plain SQL files; dbt is run separately.
 
 ## Project structure
 
@@ -164,6 +183,7 @@ dvf-elt/
 │   ├── config.py             # source URL, database connection
 │   ├── pipeline.py           # runs bronze -> silver -> checks -> gold -> enrichment
 │   └── run_pipeline_cli.py   # command-line entry point
+├── dbt/                      # dbt version of silver and gold
 ├── sql/                      # table definitions, transformations, Snowflake setup
 ├── tests/                    # unit tests (mocked) + integration tests (real DB)
 ├── docker/                   # Postgres via docker compose

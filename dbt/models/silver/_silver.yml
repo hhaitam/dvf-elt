@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: silver_dvf
+    description: One row per sale, with the price per m2 of its built surface.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [source_file, id_mutation]
+      - row_count_at_least:
+          arguments:
+            minimum: 1000
+    columns:
+      - name: source_file
+        data_tests: [not_null]
+      - name: id_mutation
+        description: DVF identifier of the sale.
+        data_tests: [not_null]
+      - name: date_mutation
+        data_tests: [not_null]
+      - name: valeur_fonciere
+        description: Full price of the sale, in euros.
+        data_tests:
+          - not_null
+          - positive
+      - name: code_commune
+        description: INSEE code; the lowest one when a sale covers several communes.
+        data_tests: [not_null]
+      - name: type_local
+        description: Built type; 'Mixte' when the sale combines several.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - Maison
+                  - Appartement
+                  - Dépendance
+                  - Local industriel. commercial ou assimilé
+                  - Mixte
+      - name: nb_locaux
+        description: Number of units with a built surface.
+        data_tests: [not_null]
+      - name: surface_reelle_bati
+        description: Total built surface over those units, in m2.
+      - name: prix_m2
+        description: Price per m2. Empty without a built surface, or across several communes.
+        data_tests:
+          - median_between:
+              arguments:
+                low: 500
+                high: 10000

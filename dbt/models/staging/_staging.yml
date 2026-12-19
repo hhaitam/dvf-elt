@@ -1,0 +1,5 @@
+version: 2
+
+models:
+  - name: stg_dvf
+    description: Bronze rows that have a price and a date. Same grain as bronze.

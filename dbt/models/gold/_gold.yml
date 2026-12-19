@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: gold_commune_yearly_stats
+    description: Price per m2 statistics, one row per commune and year.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [code_commune, year]
+    columns:
+      - name: code_commune
+        data_tests: [not_null]
+      - name: year
+        data_tests: [not_null]
+      - name: nb_transactions
+        description: Sales that have a price per m2.
+        data_tests: [not_null, positive]
+      - name: avg_prix_m2
+        data_tests: [not_null]
+      - name: median_prix_m2
+        description: Prefer it to the average, which a few extreme sales can distort.
+        data_tests: [not_null]

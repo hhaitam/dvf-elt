@@ -1,0 +1,14 @@
+# Defaults match docker/docker-compose.yml. Models are built in their own schema,
+# next to the tables written by the Python pipeline.
+dvf:
+  target: local
+  outputs:
+    local:
+      type: postgres
+      host: "{{ env_var('DVF_DB_HOST', 'localhost') }}"
+      port: "{{ env_var('DVF_DB_PORT', '5432') | int }}"
+      user: "{{ env_var('DVF_DB_USER', 'dvf_user') }}"
+      password: "{{ env_var('DVF_DB_PASSWORD', 'dvf_pass') }}"
+      dbname: "{{ env_var('DVF_DB_NAME', 'dvf') }}"
+      schema: dbt
+      threads: 2
