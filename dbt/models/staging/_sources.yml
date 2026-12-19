@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Tables loaded by the Python pipeline.
+    schema: public
+    tables:
+      - name: bronze_dvf
+        description: >
+          Raw DVF rows. One sale spans several rows, each repeating the full price.

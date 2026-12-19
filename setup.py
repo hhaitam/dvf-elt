@@ -14,6 +14,10 @@ setup(
             "pytest",
             "ruff==0.17.8",
         ],
+        "dbt": [
+            "dbt-core>=1.12,<2",
+            "dbt-postgres>=1.11,<2",
+        ],
     },
 )
 
