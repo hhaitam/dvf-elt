@@ -1,0 +1,83 @@
+table communes
+	lineageTag: 86151033-667b-52ee-a976-7cb4d5c1f581
+
+	column code_commune
+		dataType: string
+		isKey
+		lineageTag: 2b25e12a-63e8-5695-a0fd-cd70b5e65718
+		summarizeBy: none
+		sourceColumn: code_commune
+
+	column commune
+		dataType: string
+		lineageTag: 87a3b51a-1ac4-5a03-b418-54f5809b5084
+		summarizeBy: none
+		sourceColumn: commune
+
+	column ville
+		dataType: string
+		lineageTag: a76cd8d0-47ad-56ae-9afe-fe6e09106990
+		summarizeBy: none
+		sourceColumn: ville
+
+	column code_departement
+		dataType: string
+		lineageTag: 4a2b91ee-c007-53a6-8c82-a41ceed5175c
+		summarizeBy: none
+		sourceColumn: code_departement
+
+	column departement
+		dataType: string
+		lineageTag: b7bb698b-e242-51de-a6b6-ec3e991aa101
+		summarizeBy: none
+		sourceColumn: departement
+
+	column region
+		dataType: string
+		lineageTag: 5b16984e-ef0a-5ff2-9d30-ccb606214968
+		summarizeBy: none
+		sourceColumn: region
+
+	column population
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6ffba6fc-e3f4-5372-95ee-0eead91f488d
+		summarizeBy: none
+		sourceColumn: population
+
+	column latitude
+		dataType: double
+		summarizeBy: average
+		lineageTag: e16e6a64-2411-53d9-aab0-ba1757f94bcb
+		sourceColumn: latitude
+
+	column longitude
+		dataType: double
+		summarizeBy: average
+		lineageTag: 0d9135e5-d24c-5500-acad-272107c630a1
+		sourceColumn: longitude
+
+	column taille_ville
+		dataType: string
+		lineageTag: cfe4094e-bd9f-5af5-823a-8c49bbcf2120
+		summarizeBy: none
+		sourceColumn: taille_ville
+
+	column zone
+		dataType: string
+		lineageTag: 12a1f99c-fa4e-585e-a3ca-e48dbf8f50ad
+		summarizeBy: none
+		sourceColumn: zone
+
+	partition communes = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DossierDonnees & "\communes.parquet")),
+					Types = Table.TransformColumnTypes(Source, {{"code_commune", type text}, {"commune", type text}, {"ville", type text}, {"code_departement", type text}, {"departement", type text}, {"region", type text}, {"population", Int64.Type}, {"latitude", type number}, {"longitude", type number}, {"taille_ville", type text}, {"zone", type text}})
+				in
+					Types
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table

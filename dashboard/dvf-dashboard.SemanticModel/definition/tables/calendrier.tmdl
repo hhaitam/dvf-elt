@@ -1,0 +1,43 @@
+table calendrier
+	lineageTag: 47ea9022-3770-5364-8cee-2471b8860384
+
+	column date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: fcc22f15-597d-5d10-9182-11b9e408277a
+		summarizeBy: none
+		sourceColumn: date
+
+	column mois_num
+		dataType: int64
+		formatString: 0
+		lineageTag: 8ba0f0a7-9ffd-5ab8-8b77-749e6c139b3d
+		summarizeBy: none
+		sourceColumn: mois_num
+
+	column mois
+		dataType: string
+		sortByColumn: mois_num
+		lineageTag: 34707826-7100-5385-80c3-8e1e6ab70215
+		summarizeBy: none
+		sourceColumn: mois
+
+	column trimestre
+		dataType: string
+		lineageTag: f9643c39-d452-5ec4-83f8-7a12c4b00fd2
+		summarizeBy: none
+		sourceColumn: trimestre
+
+	partition calendrier = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DossierDonnees & "\calendrier.parquet")),
+					Types = Table.TransformColumnTypes(Source, {{"date", type date}, {"mois_num", Int64.Type}, {"mois", type text}, {"trimestre", type text}})
+				in
+					Types
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table

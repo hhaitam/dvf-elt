@@ -1,0 +1,7 @@
+/// Dossier qui contient les trois fichiers Parquet. À adapter à l’emplacement du projet.
+expression DossierDonnees = "C:\dvf-elt\dashboard\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 081a3a19-5c4b-5b76-8e1f-d45ceb1a45a8
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text

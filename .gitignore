@@ -9,3 +9,4 @@ dist/
 dbt/target/
 dbt/logs/
 dbt/.user.yml
+**/.pbi/
