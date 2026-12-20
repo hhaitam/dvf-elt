@@ -1,0 +1,7 @@
+relationship 6793b0d7-89fd-5abc-a93c-4df3b81199b7
+	fromColumn: ventes.code_commune
+	toColumn: communes.code_commune
+
+relationship 2b320ec5-ca91-5995-92ff-9bf6a4f10d51
+	fromColumn: ventes.date_vente
+	toColumn: calendrier.date

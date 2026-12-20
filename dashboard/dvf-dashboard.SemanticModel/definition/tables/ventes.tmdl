@@ -1,0 +1,103 @@
+table ventes
+	lineageTag: 3231ad61-9bbd-5e82-b16d-29eab630a1db
+
+	/// Nombre de ventes
+	measure 'Nb ventes' = COUNTROWS ( ventes )
+		formatString: #,0
+		lineageTag: 3e1069c1-bab0-5a26-9c1e-89f7462d5cc9
+
+	measure 'Prix médian m²' = MEDIAN ( ventes[prix_m2] )
+		formatString: #,0 "€"
+		lineageTag: dfd09db7-b16a-5eea-a63f-dbeafa30bb5f
+
+	measure 'Prix de vente médian' = MEDIAN ( ventes[prix_vente] )
+		formatString: #,0 "€"
+		lineageTag: 428849f6-c381-5b03-8448-5bbb21bdb7df
+
+	measure 'Surface médiane' = MEDIAN ( ventes[surface_m2] )
+		formatString: #,0 "m²"
+		lineageTag: 2db3ec46-d024-5b54-8add-ff210eeebe81
+
+	/// Vide sous 30 ventes : une médiane sur quelques ventes ne veut rien dire.
+	measure 'Prix médian m² fiable' = IF ( [Nb ventes] >= 30, [Prix médian m²] )
+		formatString: #,0 "€"
+		lineageTag: 78d3957f-da65-5de0-b09f-907b56b912d7
+
+	measure 'Prix médian m² France' = CALCULATE ( [Prix médian m²], REMOVEFILTERS ( communes ) )
+		formatString: #,0 "€"
+		lineageTag: 46303384-d04b-5bff-b430-6d962f77179a
+
+	measure 'Écart vs France' = DIVIDE ( [Prix médian m² fiable] - [Prix médian m² France], [Prix médian m² France] )
+		formatString: +0 %;-0 %;0 %
+		lineageTag: d27abc17-06da-54a3-b4bc-99a7bc590cf7
+
+	measure 'Surface pour 200 000 €' = DIVIDE ( 200000, [Prix médian m² fiable] )
+		formatString: #,0 "m²"
+		lineageTag: 7cbccdf2-b6c8-587f-996d-0d65d9353625
+
+	/// Compare, à ville égale, les appartements de moins de 30 m² à ceux de 50 à 79 m².
+	measure 'Surcoût petites surfaces' = 
+			VAR Petites =
+				CALCULATE ( [Prix médian m² fiable], ventes[type_bien] = "Appartement", ventes[tranche_surface] = "1. Moins de 30 m²" )
+			VAR Moyennes =
+				CALCULATE ( [Prix médian m² fiable], ventes[type_bien] = "Appartement", ventes[tranche_surface] = "3. 50 à 79 m²" )
+			RETURN
+				IF ( NOT ISBLANK ( Petites ), DIVIDE ( Petites - Moyennes, Moyennes ) )
+		formatString: +0 %;-0 %;0 %
+		lineageTag: 0fb4b768-077b-52b3-af08-2e724695a41f
+
+	column date_vente
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: c275eacd-6402-5b1c-a434-c5b597e04363
+		summarizeBy: none
+		sourceColumn: date_vente
+
+	column code_commune
+		dataType: string
+		lineageTag: 6501d00d-98a6-5790-8540-ae1a95c3fb57
+		summarizeBy: none
+		sourceColumn: code_commune
+
+	column type_bien
+		dataType: string
+		lineageTag: 9086187f-804c-5546-9161-0fd02432857f
+		summarizeBy: none
+		sourceColumn: type_bien
+
+	column prix_vente
+		dataType: double
+		lineageTag: 1b03b8a0-fb81-5d89-9ed2-4f5fb10da724
+		summarizeBy: none
+		sourceColumn: prix_vente
+
+	column surface_m2
+		dataType: double
+		lineageTag: 207dabb0-2bbd-59da-85a9-023daf9d8236
+		summarizeBy: none
+		sourceColumn: surface_m2
+
+	column prix_m2
+		dataType: double
+		lineageTag: 2904f658-449c-57c3-85e3-d36a9990674c
+		summarizeBy: none
+		sourceColumn: prix_m2
+
+	column tranche_surface
+		dataType: string
+		lineageTag: b85bf6e4-b34b-59da-b2cb-78f510966150
+		summarizeBy: none
+		sourceColumn: tranche_surface
+
+	partition ventes = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DossierDonnees & "\ventes.parquet")),
+					Types = Table.TransformColumnTypes(Source, {{"date_vente", type date}, {"code_commune", type text}, {"type_bien", type text}, {"prix_vente", type number}, {"surface_m2", type number}, {"prix_m2", type number}, {"tranche_surface", type text}})
+				in
+					Types
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table

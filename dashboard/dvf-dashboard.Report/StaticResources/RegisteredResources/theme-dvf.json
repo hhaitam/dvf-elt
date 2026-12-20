@@ -1,0 +1,15 @@
+{
+  "name": "DVF",
+  "dataColors": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
+  "background": "#ffffff",
+  "foreground": "#191919",
+  "tableAccent": "#257de0",
+  "minimum": "#b6d5f8",
+  "center": "#338ced",
+  "maximum": "#0e3d7e",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#191919" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#666666" },
+    "callout": { "fontFace": "Segoe UI Semibold", "fontSize": 28, "color": "#191919" }
+  }
+}

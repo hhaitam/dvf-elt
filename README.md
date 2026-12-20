@@ -27,6 +27,8 @@ orchestration with failure tracking.
 The gold table was also exported to Parquet, stored in S3 and loaded into Snowflake.
 Those steps are run by hand (see [Known limitations](#known-limitations)).
 
+A [Power BI dashboard](#dashboard) reads the silver table through a small export script.
+
 Bronze, silver and gold are idempotent: re-running the pipeline on the same source
 file never duplicates data. Every run is recorded in `pipeline_executions`, with
 per-stage status, so a failure at any step is traceable after the fact.
@@ -45,12 +47,22 @@ flowchart LR
     RAW -.->|unparsable rows| QUAR[Quarantine file]
     GEO[geo.api.gouv.fr] --> REF
 
+    SILVER -.->|manual export| BI[Power BI dashboard]
     GOLD -.->|manual| PARQUET[Parquet] -.->|manual| S3[(AWS S3)] -.->|manual COPY INTO| SNOW[(Snowflake)]
 ```
 
-Solid arrows are automated; dotted arrows to Parquet, S3 and Snowflake are manual steps.
+Solid arrows are automated; dotted arrows to Parquet, S3, Snowflake and Power BI are manual steps.
 
 Design decision: [why Postgres before Snowflake](docs/adr/0001-postgres-before-snowflake.md).
+
+## Dashboard
+
+![Power BI dashboard: median price per m² in France](dashboard/images/page-1.png)
+
+Three Power BI pages on 813,324 home sales of 2025. One finding: at median prices,
+€200,000 buys about 167 m² of flat in Saint-Étienne and 21 m² in Paris.
+
+More pages, the data model and how to open it: [dashboard/README.md](dashboard/README.md).
 
 ## One row per sale
 
@@ -90,6 +102,7 @@ CI checks that dbt and the SQL pipeline give identical silver and gold tables.
 - dbt (models, unit tests, data tests)
 - pytest (unit tests with mocked HTTP, integration tests against a real database)
 - GitHub Actions (CI: lint, unit tests and integration tests on every pull request)
+- Power BI (star schema, DAX measures, report saved as text files)
 - AWS S3 (storage), IAM (least-privilege access)
 - Snowflake (cloud data warehouse, loaded through an S3 storage integration)
 
@@ -153,6 +166,8 @@ Integration tests load a 5,000-row sample (`tests/fixtures/`) into a separate
   the run and leave gold unchanged (`tests/test_pipeline.py`).
 - The dbt models give the same silver and gold as the SQL pipeline, and a failed data
   test stops dbt before gold (`tests/test_dbt.py`, skipped if dbt is not installed).
+- The dashboard tables group city districts, keep communes unknown to the geo API and
+  use the right surface bands (`tests/test_export_dashboard.py`).
 - The geo API client retries on timeouts and gives up cleanly (`tests/test_geo_api.py`).
 
 CI runs all of these on every pull request, against a disposable Postgres 16.
@@ -167,8 +182,8 @@ CI runs all of these on every pull request, against a disposable Postgres 16.
   corrupted download.
 - One year per run, loaded in full: no multi-year or incremental loading yet.
 - No scheduler: the pipeline is started by hand.
-- The Parquet export, S3 upload and Snowflake load are manual. The export also needs
-  `pandas` and `pyarrow`, which are not in the project dependencies yet.
+- The Parquet exports, S3 upload, Snowflake load and dashboard refresh are manual. The
+  exports need `pip install -e ".[export]"`.
 - The pipeline command still runs the plain SQL files; dbt is run separately.
 
 ## Project structure
@@ -179,11 +194,12 @@ dvf-elt/
 │   ├── ingest/               # download, manifest, parsing, geo API client
 │   ├── load/                 # bronze/silver/gold loaders, commune enrichment
 │   ├── quality/              # data quality checks
-│   ├── export/               # gold to Parquet
+│   ├── export/               # gold and dashboard tables to Parquet
 │   ├── config.py             # source URL, database connection
 │   ├── pipeline.py           # runs bronze -> silver -> checks -> gold -> enrichment
 │   └── run_pipeline_cli.py   # command-line entry point
 ├── dbt/                      # dbt version of silver and gold
+├── dashboard/                # Power BI report, with screenshots
 ├── sql/                      # table definitions, transformations, Snowflake setup
 ├── tests/                    # unit tests (mocked) + integration tests (real DB)
 ├── docker/                   # Postgres via docker compose

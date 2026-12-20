@@ -50,11 +50,11 @@ def fetch_all_communes(
     """Fetch all French communes (and arrondissements) in bulk via geo.api.gouv.fr."""
     http = session or requests
     endpoints = [
-        (f"{BASE_URL}/communes", {"fields": "nom,code,population,departement,region"}),
+        (f"{BASE_URL}/communes", {"fields": "nom,code,population,centre,departement,region"}),
     ]
     if include_arrondissements:
         endpoints.append(
-            (f"{BASE_URL}/communes", {"type": "arrondissement-municipal", "fields": "nom,code,population,departement,region"})
+            (f"{BASE_URL}/communes", {"type": "arrondissement-municipal", "fields": "nom,code,population,centre,departement,region"})
         )
 
     all_data: list[dict[str, Any]] = []

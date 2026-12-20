@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "dvf-dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "80284148-8500-5732-b65a-5d7e776b86fe"
+  }
+}
